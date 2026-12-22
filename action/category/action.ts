@@ -33,6 +33,7 @@ export async function createCategory(values: CategoryFormValues): Promise<Catego
         revalidatePath("/admin");
         revalidatePath("/");
         revalidatePath("/sitemap.xml");
+        revalidatePath("/projects/work/[slug]", "page");
         return { success: true, message: "Category created successfully.", data: category };
     } catch (error) {
         return { success: false, message: error instanceof Error ? error.message : "Unable to create category." };
@@ -64,6 +65,7 @@ export async function updateCategory(id: string, values: CategoryFormValues): Pr
         revalidatePath("/admin");
         revalidatePath("/");
         revalidatePath("/sitemap.xml");
+        revalidatePath("/projects/work/[slug]", "page");
         revalidatePath(`/projects/${category.slug}`);
         return { success: true, message: "Category updated successfully.", data: category };
     } catch (error) {
@@ -87,6 +89,7 @@ export async function deleteCategory(id: string): Promise<CategoryActionResult> 
         revalidatePath("/admin");
         revalidatePath("/");
         revalidatePath("/sitemap.xml");
+        revalidatePath("/projects/work/[slug]", "page");
         revalidatePath(`/projects/${category.slug}`);
         return { success: true, message: "Category deleted successfully." };
     } catch (error) {

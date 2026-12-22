@@ -105,7 +105,7 @@ export const metadata: Metadata = {
   },
 
   // ── Verification ──────────────────────────────────────────────────────────
-  verification: {},
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 
   // ── Crawling ──────────────────────────────────────────────────────────────
   robots: {

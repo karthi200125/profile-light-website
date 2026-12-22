@@ -3,7 +3,7 @@ import { MetadataRoute } from "next";
 
 import { siteConfig } from "@/constants/site";
 import { getLocationsByPriority } from "@/data/locations";
-import { getActiveCategories } from "@/action/category/queries";
+import { prisma } from "@/lib/prisma";
 
 const createUrl = (path: string) =>
     `${siteConfig.url}${path}`;
@@ -12,27 +12,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const staticPages: MetadataRoute.Sitemap = [
         {
             url: createUrl("/"),
-            lastModified: new Date(),
             changeFrequency: "weekly",
             priority: 1,
         },
 
         {
             url: createUrl("/privacy-policy"),
-            lastModified: new Date(),
             changeFrequency: "yearly",
             priority: 0.3,
         },
 
         {
             url: createUrl("/terms-and-conditions"),
-            lastModified: new Date(),
             changeFrequency: "yearly",
             priority: 0.3,
         },
         {
             url: createUrl("/projects"),
-            lastModified: new Date(),
             changeFrequency: "weekly",
             priority: 0.9,
         },
@@ -41,12 +37,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const locationPages: MetadataRoute.Sitemap =
         getLocationsByPriority().map((location) => ({
             url: createUrl(location.canonicalPath),
-            lastModified: new Date(),
             changeFrequency: location.changefreq,
             priority: location.priority,
         }));
 
-    const categories = await getActiveCategories();
+    const [categories, projects] = await Promise.all([
+        prisma.category.findMany({
+            where: { isActive: true },
+            select: { slug: true, updatedAt: true },
+        }),
+        prisma.project.findMany({
+            where: { isPublished: true },
+            select: {
+                slug: true, updatedAt: true, beforeImage: true, afterImage: true,
+                galleryImages: { select: { url: true } },
+            },
+        }),
+    ]);
+    const projectPages: MetadataRoute.Sitemap = projects.map(project => ({
+        url: createUrl("/projects/work/" + project.slug),
+        lastModified: project.updatedAt,
+        images: [project.afterImage, project.beforeImage, ...project.galleryImages.map(photo => photo.url)]
+            .map(src => new URL(src, siteConfig.url).href),
+    }));
     const categoryPages: MetadataRoute.Sitemap = categories.map((category) => ({
         url: createUrl(`/projects/${category.slug}`),
         lastModified: category.updatedAt,
@@ -58,5 +71,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...staticPages,
         ...locationPages,
         ...categoryPages,
+        ...projectPages,
     ];
 }

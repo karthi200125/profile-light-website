@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 import Image from "next/image";
 import ImageReveal from "@/components/ui/ImageReveal";
@@ -10,15 +11,19 @@ import ProjectMeta from "./ProjectMeta";
 
 interface FeaturedProjectCardProps {
     project: Project & { galleryImages: ProjectImage[] };
+    detail?: boolean;
     priority?: boolean;
     reverse?: boolean;
 }
 
 export default function FeaturedProjectCard({
     project,
+    detail = false,
     priority = false,
     reverse = false,
 }: FeaturedProjectCardProps) {
+    const Heading = detail ? "h1" : "h3";
+    const subject = project.title + " in " + project.location;
     return (
         <article className="">
 
@@ -33,9 +38,11 @@ export default function FeaturedProjectCard({
                         </div>
                     </Reveal>
                     <Reveal variant="blur">
-                        <h3 className="text-4xl font-medium leading-none tracking-[-0.04em] text-[#111111] md:text-5xl">
-                            {project.title}
-                        </h3>
+                        <Heading className="text-4xl font-medium leading-none tracking-[-0.04em] text-[#111111] md:text-5xl">
+                            {detail ? project.title : (
+                                <Link href={"/projects/work/" + project.slug}>{project.title}</Link>
+                            )}
+                        </Heading>
                     </Reveal>
                 </div>
 
@@ -56,7 +63,7 @@ export default function FeaturedProjectCard({
             {/* Before / After */}
 
             <BeforeAfter
-                title={project.title}
+                title={subject}
                 beforeImage={project.beforeImage}
                 afterImage={project.afterImage}
                 priority={priority}
@@ -71,7 +78,7 @@ export default function FeaturedProjectCard({
                             <div className="relative aspect-[16/10]">
                                 <Image
                                     src={image.url}
-                                    alt={image.alt || project.title + " photo " + (index + 1)}
+                                    alt={image.alt || subject + " photo " + (index + 1)}
                                     fill
                                     sizes="(max-width:1024px) 100vw, 50vw"
                                     className="object-cover transition duration-700 hover:scale-105"

@@ -66,14 +66,12 @@ export async function getPublishedProjectsByCategory(categoryId: string) {
     });
 }
 
-export async function getProjectBySlug(
-    slug: string
-) {
-    return prisma.project.findUnique({
-        where: {
-            slug,
+export async function getProjectBySlug(slug: string) {
+    return prisma.project.findFirst({
+        where: { slug, isPublished: true },
+        include: {
+            category: { select: { name: true, slug: true, isActive: true } },
+            galleryImages: { orderBy: { displayOrder: "asc" } },
         },
     });
 }
-
-

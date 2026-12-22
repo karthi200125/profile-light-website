@@ -16,14 +16,11 @@ import { siteConfig } from "@/constants/site";
 
 import {
   buildFaqSchema,
-  buildLocalBusinessSchema,
-  buildOrganizationSchema,
   toJsonLd,
 } from "@/lib/schema";
 
 export const metadata: Metadata = {
-  title:
-    "Profile Lighting Installation Bangalore | StraightLine",
+  title: "Profile Lighting Installation in Bangalore",
 
   description: siteConfig.description,
 
@@ -74,8 +71,6 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const schemas = [
-    buildOrganizationSchema(),
-    buildLocalBusinessSchema(),
     buildFaqSchema(homeFaq.faqs),
   ];
 

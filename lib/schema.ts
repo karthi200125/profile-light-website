@@ -308,5 +308,5 @@ export function buildBreadcrumbSchema(
 export function toJsonLd(
     schema: object
 ) {
-    return JSON.stringify(schema);
+    return JSON.stringify(schema).replace(/</g, "\\u003c");
 }

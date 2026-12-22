@@ -1,3 +1,5 @@
+import { collectionSchema, portfolioDescription, portfolioTitle, projectMetadata } from "@/lib/project-seo";
+import { toJsonLd } from "@/lib/schema";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/ui/Reveal";
 import Section from "@/components/ui/Section";
@@ -9,11 +11,15 @@ import FeaturedProjectCard from "@/components/FeaturedProjectCard";
 
 import { getPublishedProjects } from "@/action/project/queries";
 
+export const metadata = projectMetadata("/projects", portfolioTitle, portfolioDescription);
+
 export default async function ProjectsPage() {
     const projects = await getPublishedProjects();
 
     return (
         <main className="bg-white">
+
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(collectionSchema(projects)) }} />
 
             {/* Hero */}
             <Section className="bg-neutral-950 ">
@@ -74,7 +80,7 @@ export default async function ProjectsPage() {
                     <div className="rounded-[32px] bg-[#111111] px-8 py-20 text-center text-white md:px-16">
                         <Reveal variant="fade">
                             <SectionLabel className="justify-center text-white/50">
-                                Let's Build Together
+                                Let&apos;s Build Together
                             </SectionLabel>
                         </Reveal>
                         <SplitReveal
@@ -90,9 +96,9 @@ export default async function ProjectsPage() {
                             delay={0.15}
                         >
                             <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-white/70">
-                                Whether you're building a luxury home,
+                                Whether you&apos;re building a luxury home,
                                 modern office or commercial showroom,
-                                we're here to bring your lighting vision
+                                we&apos;re here to bring your lighting vision
                                 to life.
                             </p>
                         </Reveal>

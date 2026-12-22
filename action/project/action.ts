@@ -12,6 +12,8 @@ function refreshProjects() {
     revalidatePath("/admin");
     revalidatePath("/");
     revalidatePath("/projects");
+    revalidatePath("/sitemap.xml");
+    revalidatePath("/projects/work/[slug]", "page");
     revalidatePath("/projects/[category]", "page");
 }
 

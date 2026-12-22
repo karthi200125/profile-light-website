@@ -1,3 +1,6 @@
+import { collectionSchema, projectMetadata } from "@/lib/project-seo";
+import { toJsonLd } from "@/lib/schema";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -13,41 +16,35 @@ import { getCategoryBySlug } from "@/action/category/queries";
 import { getPublishedProjectsByCategory } from "@/action/project/queries";
 import { siteConfig } from "@/constants/site";
 
+const findCategory = cache(getCategoryBySlug);
+
 interface CategoryPageProps {
     params: Promise<{ category: string }>;
 }
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
     const { category: slug } = await params;
-    const category = await getCategoryBySlug(slug);
+    const category = await findCategory(slug);
     if (!category) return { title: "Page Not Found" };
 
-    const url = `${siteConfig.url}/projects/${category.slug}`;
-    return {
-        title: `${category.name} Projects`,
-        description: category.description ?? `Explore published ${category.name} profile lighting projects.`,
-        alternates: { canonical: url },
-        openGraph: {
-            title: `${category.name} Projects`,
-            description: category.description ?? `Explore published ${category.name} profile lighting projects.`,
-            url,
-            siteName: siteConfig.name,
-            locale: "en_IN",
-            type: "website",
-            images: category.coverImage ? [{ url: category.coverImage, alt: category.name }] : undefined,
-        },
-    };
+    return projectMetadata(
+        "/projects/" + category.slug,
+        category.name + " Profile Lighting Projects",
+        category.description || "See " + category.name + " lighting installations by " + siteConfig.name + " with before and after photos.",
+        category.coverImage
+    );
 }
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
     const { category: slug } = await params;
-    const category = await getCategoryBySlug(slug);
+    const category = await findCategory(slug);
     if (!category) notFound();
 
     const projects = await getPublishedProjectsByCategory(category.id);
 
     return (
         <main className="bg-white">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(collectionSchema(projects, category)) }} />
             <Section className="bg-neutral-950">
                 <div className="mx-auto w-full max-w-screen-2xl px-5 text-white/50 sm:px-6 md:px-8 lg:px-10 xl:px-12">
                     <Reveal variant="fade"><SectionLabel className="text-white/50">{category.name}</SectionLabel></Reveal>
