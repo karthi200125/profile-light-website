@@ -15,9 +15,7 @@ export default function EmptyProjects() {
             </h2>
 
             <p className="mt-3 max-w-md text-sm leading-6 text-neutral-500">
-                Create your first project to showcase completed profile
-                lighting installations. Once added, your projects will
-                automatically appear here.
+                Choose Add Project on a category to upload your first set of photos.
             </p>
 
         </div>

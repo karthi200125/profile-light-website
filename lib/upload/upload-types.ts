@@ -1,5 +1,6 @@
 export const UPLOAD_TYPES = {
     PROJECT_IMAGE: "project-image",
+    CATEGORY_COVER: "category-cover",
 } as const;
 
 export type UploadType =

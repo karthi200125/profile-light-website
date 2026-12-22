@@ -33,6 +33,21 @@ export const UPLOAD_CONFIG: Record<
         recommendedDimensions: "1920 × 1080",
         square: false,
     },
+    "category-cover": {
+        title: "Upload Category Cover",
+        helperText: "JPG, PNG or WebP • Maximum file size 5 MB",
+        dropzoneLabel: "Drag & drop an image here or click to browse",
+        submitLabel: "Upload Image",
+        acceptedMimeTypes: [...IMAGE_MIME_TYPES],
+        acceptedExtensionLabels: ["JPG", "PNG", "WebP"],
+        maxSizeBytes: 5 * 1024 * 1024,
+        maxSizeLabel: "5 MB",
+        kind: "image",
+        folder: "straightline/categories",
+        resourceType: "image",
+        recommendedDimensions: "1920 × 1080",
+        square: false,
+    },
 } as const;
 
 export function getUploadConfig(
@@ -48,7 +63,7 @@ export function parseUploadType(
         return null;
     }
 
-    return value in UPLOAD_CONFIG
+    return Object.hasOwn(UPLOAD_CONFIG, value)
         ? (value as UploadType)
         : null;
 }

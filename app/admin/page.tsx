@@ -1,8 +1,10 @@
 import { getProjects } from "@/action/project/queries";
+import { getCategories } from "@/action/category/queries";
 import AdminClient from "./AdminClient";
 
-export default async function AdminPage() {
-    const projects = await getProjects();
+export const dynamic = "force-dynamic";
 
-    return <AdminClient projects={projects} />;
+export default async function AdminPage() {
+    const [projects, categories] = await Promise.all([getProjects(), getCategories()]);
+    return <AdminClient projects={projects} categories={categories} />;
 }

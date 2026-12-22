@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Project } from "@prisma/client";
+import type { Category, Project, ProjectImage } from "@prisma/client";
 import { useRouter } from "next/navigation";
-import { useMemo, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useMemo, useState, useTransition } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/Button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -17,7 +17,9 @@ import { Select } from "@/components/ui/select";
 import { ProjectFormValues, ProjectSchema } from "@/lib/validations/project";
 
 interface ProjectFormProps {
-    project?: Project;
+    project?: Project & { galleryImages: ProjectImage[] };
+    categories: Category[];
+    initialCategory?: Category;
     onSuccess?: () => void;
     onCancel?: () => void;
 }
@@ -33,9 +35,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
-export default function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) {
+export default function ProjectForm({ project, categories, initialCategory, onSuccess, onCancel }: ProjectFormProps) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
+    const [galleryUploading, setGalleryUploading] = useState(false);
     const isEditing = Boolean(project);
 
     const defaultValues = useMemo<ProjectFormValues>(
@@ -51,9 +54,11 @@ export default function ProjectForm({ project, onSuccess, onCancel }: ProjectFor
             afterImageId: project?.afterImageId ?? "",
             featured: project?.featured ?? false,
             isPublished: project?.isPublished ?? true,
+            categoryId: project?.categoryId ?? initialCategory?.id ?? "",
+            galleryImages: project?.galleryImages?.map((image) => ({ url: image.url, publicId: image.publicId })) ?? [],
             displayOrder: project?.displayOrder ?? 0,
         }),
-        [project]
+        [project, initialCategory]
     );
 
     const form = useForm<ProjectFormValues>({
@@ -62,15 +67,16 @@ export default function ProjectForm({ project, onSuccess, onCancel }: ProjectFor
         mode: "onSubmit",
     });
 
-    const { control, handleSubmit, setValue, watch, formState: { errors } } = form;
+    const { control, handleSubmit, setValue, formState: { errors } } = form;
     
-    const beforeImage = watch("beforeImage");
-    const beforeImageId = watch("beforeImageId");
-    const afterImage = watch("afterImage");
-    const afterImageId = watch("afterImageId");
+    const [beforeImage, beforeImageId, afterImage, afterImageId, galleryImages] = useWatch({
+        control,
+        name: ["beforeImage", "beforeImageId", "afterImage", "afterImageId", "galleryImages"],
+    });
 
 
     function onSubmit(values: ProjectFormValues) {
+        if (galleryUploading) return;
         startTransition(async () => {
             const result = isEditing && project
                 ? await updateProject(project.id, values)
@@ -171,35 +177,40 @@ export default function ProjectForm({ project, onSuccess, onCancel }: ProjectFor
 
                             <FormField
                                 control={control}
-                                name="featured"
+                                name="categoryId"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>
-                                            Featured Project
-                                        </FormLabel>
-
+                                        <FormLabel>Category <span className="text-red-400">*</span></FormLabel>
                                         <Select
-                                            value={field.value ? "true" : "false"}
-                                            onChange={(value) =>
-                                                field.onChange(value === "true")
-                                            }
-                                            placeholder="Featured?"
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            placeholder={categories.length ? "Select category" : "Create a category first"}
+                                            disabled={categories.length === 0}
+                                            options={categories.filter((category) => category.isActive || category.id === project?.categoryId).map((category) => ({
+                                                label: category.name,
+                                                value: category.id,
+                                            }))}
+                                        />
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+
+                            <FormField
+                                control={control}
+                                name="isPublished"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Publication status</FormLabel>
+                                        <Select
+                                            value={field.value ? "published" : "draft"}
+                                            onChange={(status) => field.onChange(status === "published")}
                                             options={[
-                                                {
-                                                    label: "No",
-                                                    value: "false",
-                                                },
-                                                {
-                                                    label: "Yes",
-                                                    value: "true",
-                                                },
+                                                { label: "Published", value: "published" },
+                                                { label: "Draft", value: "draft" },
                                             ]}
                                         />
-
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            Featured projects appear on the homepage.
-                                        </p>
-
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -318,12 +329,46 @@ export default function ProjectForm({ project, onSuccess, onCancel }: ProjectFor
                     </div>
                 </Section>
 
+                {/* ── Gallery ─────────────────────────────────────────── */}
+                <Section title="Project Gallery">
+                    <p className="mb-4 text-sm text-slate-500">Add up to 20 extra photos, one at a time. They appear below the before and after images.</p>
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        {galleryImages.map((image, index) => (
+                            <div key={image.publicId} className="space-y-2">
+                                <UploadField
+                                    type="project-image"
+                                    value={image}
+                                    onChange={(nextImage) => {
+                                        const next = [...form.getValues("galleryImages")];
+                                        if (nextImage) next[index] = nextImage;
+                                        else next.splice(index, 1);
+                                        setValue("galleryImages", next, { shouldValidate: true, shouldDirty: true });
+                                    }}
+                                />
+                            </div>
+                        ))}
+                        {galleryImages.length < 20 && (
+                            <div key="add-image">
+                                <UploadField
+                                    type="project-image"
+                                    onUploadingChange={setGalleryUploading}
+                                    value={null}
+                                    onChange={(image) => {
+                                        if (!image) return;
+                                        setValue("galleryImages", [...form.getValues("galleryImages"), image], { shouldValidate: true, shouldDirty: true });
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </div>
+                </Section>
+
                 {/* ── Actions ───────────────────────────────────────────── */}
                 <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
                     <Button type="button" variant="outline" disabled={isPending} onClick={onCancel} className="w-full sm:w-auto">
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+                    <Button type="submit" disabled={isPending || galleryUploading} className="w-full sm:w-auto">
                         {isPending ? (
                             <span className="flex items-center gap-2">
                                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

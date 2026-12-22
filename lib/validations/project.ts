@@ -58,6 +58,13 @@ export const ProjectSchema = z.object({
 
     isPublished: z.boolean(),
 
+    categoryId: z.string().min(1, "Select a category."),
+
+    galleryImages: z.array(z.object({
+        url: z.string().url("Invalid gallery image URL."),
+        publicId: z.string().min(1, "Gallery image ID is required."),
+    })).max(20, "Maximum 20 gallery images are allowed."),
+
     displayOrder: z
         .number({
             invalid_type_error: "Display order must be a number.",

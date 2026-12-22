@@ -1,9 +1,10 @@
-"use server";
+import { connection } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 
 export async function getProjects() {
     return prisma.project.findMany({
+        include: { galleryImages: { orderBy: { displayOrder: "asc" } } },
         orderBy: [
             {
                 displayOrder: "asc",
@@ -20,6 +21,7 @@ export async function getPublishedProjects() {
         where: {
             isPublished: true,
         },
+        include: { galleryImages: { orderBy: { displayOrder: "asc" } } },
         orderBy: [
             {
                 displayOrder: "asc",
@@ -32,48 +34,17 @@ export async function getPublishedProjects() {
 }
 
 export async function getFeaturedProjects() {
-    const publishedProjects = await prisma.project.findMany({
-        where: {
-            isPublished: true,
-        },
-        orderBy: [
-            {
-                displayOrder: "asc",
-            },
-            {
-                createdAt: "desc",
-            },
-        ],
+    await connection();
+    const selected = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Project" WHERE "isPublished" = true ORDER BY random() LIMIT 3
+    `;
+    if (!selected.length) return [];
+
+    return prisma.project.findMany({
+        where: { isPublished: true, id: { in: selected.map(({ id }) => id) } },
+        include: { galleryImages: { orderBy: { displayOrder: "asc" } } },
+        orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
     });
-    
-    if (publishedProjects.length === 0) {
-        return [];
-    }
-
-    if (publishedProjects.length <= 3) {
-        return publishedProjects;
-    }
-
-    const featuredProjects = publishedProjects.filter(
-        (project) => project.featured
-    );
-
-    if (featuredProjects.length >= 3) {
-        return featuredProjects.slice(0, 3);
-    }
-
-    const featuredIds = new Set(
-        featuredProjects.map((project) => project.id)
-    );
-
-    const nonFeaturedProjects = publishedProjects.filter(
-        (project) => !featuredIds.has(project.id)
-    );
-
-    return [
-        ...featuredProjects,
-        ...nonFeaturedProjects,
-    ].slice(0, 3);
 }
 
 
@@ -84,6 +55,14 @@ export async function getProject(
         where: {
             id,
         },
+    });
+}
+
+export async function getPublishedProjectsByCategory(categoryId: string) {
+    return prisma.project.findMany({
+        where: { isPublished: true, categoryId },
+        include: { galleryImages: { orderBy: { displayOrder: "asc" } } },
+        orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
     });
 }
 

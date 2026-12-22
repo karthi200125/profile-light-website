@@ -4,7 +4,6 @@ import Section from "@/components/ui/Section";
 import SectionLabel from "@/components/ui/SectionLabel";
 import SplitReveal from "@/components/ui/Splitreveal";
 
-import CustomButton from "../CustomButton";
 import FeaturedProjectCard from "../FeaturedProjectCard";
 
 import { getFeaturedProjects } from "@/action/project/queries";
@@ -76,24 +75,6 @@ export default async function FeaturedProjects() {
 
                 </div>
 
-                {/* CTA */}
-
-                <Reveal
-                    variant="fade"
-                    delay={0.2}
-                >
-
-                    <div className="mt-20 flex justify-center">
-
-                        <CustomButton
-                            label="Explore All Projects"
-                            href="/projects"
-                            variant="solidBlack"
-                        />
-
-                    </div>
-
-                </Reveal>
 
             </Container>
         </Section>

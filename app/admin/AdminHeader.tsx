@@ -1,46 +1,18 @@
-"use client";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
-import CreateProjectButton from "@/components/CreateProjectButton";
-import SearchProjects from "./SearchProjects";
-
-interface AdminHeaderProps {
-    search: string;
-    onSearchChange: (value: string) => void;
-}
-
-export default function AdminHeader({
-    search,
-    onSearchChange,
-}: AdminHeaderProps) {
+export default function AdminHeader({ onCreate }: { onCreate: () => void }) {
     return (
-        <header className="flex flex-col gap-6 border-b border-neutral-200 pb-6 lg:flex-row lg:items-center lg:justify-between">
-
-            {/* Left */}
-
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-6">
             <div>
-
-                <h1 className="text-3xl font-semibold tracking-tight text-neutral-900">
-                    Projects
-                </h1>
-
+                <h1 className="text-3xl font-semibold tracking-tight text-neutral-900">Categories</h1>
                 <p className="mt-2 text-sm text-neutral-500">
-                    Create, edit and manage your profile lighting projects.
+                    Create a category with a cover image, then add projects and photos to it.
                 </p>
-
             </div>
-
-            {/* Right */}
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-
-                <SearchProjects
-                    value={search}
-                    onChange={onSearchChange}
-                />
-
-                <CreateProjectButton />
-            </div>
-
+            <Button className="gap-2" onClick={onCreate}>
+                <Plus className="h-4 w-4" /> Create Category
+            </Button>
         </header>
     );
 }

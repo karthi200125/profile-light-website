@@ -88,6 +88,11 @@ export async function POST(
       );
     }
 
+    if (!process.env.CLOUDINARY_URL && (!process.env.CLOUDINARY_CLOUD_NAME ||
+        !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET)) {
+      return errorResponse("Cloudinary is not configured. Add the upload credentials and restart the server.", 503);
+    }
+
     const buffer = Buffer.from(
       await file.arrayBuffer()
     );

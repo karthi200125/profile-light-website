@@ -1,6 +1,6 @@
 "use client";
 
-import type { Project } from "@prisma/client";
+import type { Category, Project, ProjectImage } from "@prisma/client";
 
 import {
     Dialog,
@@ -13,12 +13,14 @@ import {
 import ProjectForm from "./ProjectForm";
 
 interface ProjectDialogProps {
-    project?: Project;
+    project?: Project & { galleryImages: ProjectImage[] };
+    categories: Category[];
+    initialCategory?: Category;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-export default function ProjectDialog({ project, open, onOpenChange }: ProjectDialogProps) {
+export default function ProjectDialog({ project, categories, initialCategory, open, onOpenChange }: ProjectDialogProps) {
     const isEditing = Boolean(project);
 
     return (
@@ -27,18 +29,20 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
 
                 <DialogHeader className="border-b border-slate-100 px-6 py-5">
                     <DialogTitle className="text-lg font-semibold text-slate-900">
-                        {isEditing ? "Edit Project" : "Create Project"}
+                        {isEditing ? "Edit Project" : "Add project to " + initialCategory?.name}
                     </DialogTitle>
                     <DialogDescription className="text-sm text-slate-500">
                         {isEditing
                             ? "Update your project information, images and display settings."
-                            : "Create a new lighting project for your portfolio."}
+                            : "Upload before and after images, then add extra photos in Project Gallery."}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="px-6 py-6">
                     <ProjectForm
+                        initialCategory={initialCategory}
                         project={project}
+                        categories={categories}
                         onSuccess={() => onOpenChange(false)}
                         onCancel={() => onOpenChange(false)}
                     />

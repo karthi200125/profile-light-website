@@ -4,7 +4,7 @@ import Image from "next/image";
 import { format } from "date-fns";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { Project } from "@prisma/client";
+import type { Category, Project, ProjectImage } from "@prisma/client";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ProjectDialog from "./ProjectDialog";
@@ -13,14 +13,15 @@ import ProjectStatusBadge from "./ProjectStatusBadge";
 import ProjectTypeBadge from "./ProjectTypeBadge";
 import { Button } from "@/components/ui/Button";
 
-export type ProjectRowData = Project;
+export type ProjectRowData = Project & { galleryImages: ProjectImage[] };
 
 interface ProjectRowProps {
-    project: Project;
+    project: Project & { galleryImages: ProjectImage[] };
+    categories: Category[];
     isLast?: boolean;
 }
 
-export default function ProjectRow({ project, isLast }: ProjectRowProps) {
+export default function ProjectRow({ project, categories, isLast }: ProjectRowProps) {
     // ── Lift dialog state here so Radix dropdown doesn't swallow the events ──
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -43,10 +44,10 @@ export default function ProjectRow({ project, isLast }: ProjectRowProps) {
                 </td>
 
                 {/* Project */}
-                <td className="py-3.5 pr-6">
+                <td className="pl-5 py-3.5 pr-6">
                     <div className="flex flex-col gap-0.5">
                         <span className="line-clamp-1 text-sm font-semibold text-slate-800">{project.title}</span>
-                        <span className="text-xs text-slate-400">/projects/{project.slug}</span>
+                        <span className="text-xs text-slate-400">{categories.find(category => category.id === project.categoryId)?.name}</span>
                     </div>
                 </td>
 
@@ -116,6 +117,7 @@ export default function ProjectRow({ project, isLast }: ProjectRowProps) {
             {/* ── Dialogs live OUTSIDE the dropdown so Radix doesn't swallow events ── */}
             <ProjectDialog
                 project={project}
+                categories={categories}
                 open={editOpen}
                 onOpenChange={setEditOpen}
             />

@@ -8,6 +8,13 @@ import { ProjectFormValues, ProjectSchema, } from "@/lib/validations/project";
 import { generateProjectSlug } from "./slug";
 import { deleteFromCloudinary } from "@/lib/upload/upload";
 
+function refreshProjects() {
+    revalidatePath("/admin");
+    revalidatePath("/");
+    revalidatePath("/projects");
+    revalidatePath("/projects/[category]", "page");
+}
+
 export interface ProjectActionResult {
     success: boolean;
     message: string;
@@ -17,6 +24,8 @@ export interface ProjectActionResult {
 export async function createProject(values: ProjectFormValues): Promise<ProjectActionResult> {
     try {
         const validated = ProjectSchema.parse(values);
+        const category = await prisma.category.findUnique({ where: { id: validated.categoryId } });
+        if (!category?.isActive) return { success: false, message: "Please select a valid category." };
         const slug = await generateProjectSlug(validated.title);
         const project = await prisma.project.create({
             data: {
@@ -34,11 +43,18 @@ export async function createProject(values: ProjectFormValues): Promise<ProjectA
                 featured: validated.featured,
                 displayOrder: validated.displayOrder,
                 isPublished: validated.isPublished,
+                categoryId: validated.categoryId,
+                galleryImages: {
+                    create: validated.galleryImages.map((image, index) => ({
+                        url: image.url,
+                        publicId: image.publicId,
+                        displayOrder: index,
+                    })),
+                },
             },
         });
 
-        revalidatePath("/admin");
-        revalidatePath("/projects");
+        refreshProjects();
 
         return {
             success: true,
@@ -73,6 +89,7 @@ export async function updateProject(
             where: {
                 id,
             },
+            include: { galleryImages: true },
         });
 
         if (!existingProject) {
@@ -81,6 +98,9 @@ export async function updateProject(
                 message: "Project not found.",
             };
         }
+
+        const category = await prisma.category.findUnique({ where: { id: validated.categoryId } });
+        if (!category || (!category.isActive && existingProject.categoryId !== category.id)) return { success: false, message: "Please select a valid category." };
 
         const project = await prisma.project.update({
             where: {
@@ -99,12 +119,24 @@ export async function updateProject(
                 featured:validated.featured,
                 displayOrder:validated.displayOrder,
                 isPublished:validated.isPublished,
+                categoryId: validated.categoryId,
+                galleryImages: {
+                    deleteMany: {},
+                    create: validated.galleryImages.map((image, displayOrder) => ({
+                        ...image,
+                        displayOrder,
+                    })),
+                },
             },
         });
 
-        revalidatePath("/admin");
-        revalidatePath("/projects");
-        revalidatePath(`/projects/${project.slug}`);
+        const retainedIds = new Set(validated.galleryImages.map((image) => image.publicId));
+        const removedImages = existingProject.galleryImages.filter((image) => !retainedIds.has(image.publicId));
+        for (const image of removedImages) {
+            await deleteFromCloudinary(image.publicId).catch(() => undefined);
+        }
+
+        refreshProjects();
 
         return {
             success: true,
@@ -131,63 +163,16 @@ export async function deleteProject(
     id: string
 ): Promise<ProjectActionResult> {
     try {
-        const project =
-            await prisma.project.findUnique({
-                where: {
-                    id,
-                },
-            });
-
-        if (!project) {
-            return {
-                success: false,
-                message: "Project not found.",
-            };
-        }
-
-        // Delete Before Image
-
-        if (project.beforeImageId) {
-            try {
-                await deleteFromCloudinary(
-                    project.beforeImageId
-                );
-            } catch (error) {
-                console.error(
-                    "[DELETE_BEFORE_IMAGE]",
-                    error
-                );
-            }
-        }
-
-        // Delete After Image
-
-        if (project.afterImageId) {
-            try {
-                await deleteFromCloudinary(
-                    project.afterImageId
-                );
-            } catch (error) {
-                console.error(
-                    "[DELETE_AFTER_IMAGE]",
-                    error
-                );
-            }
-        }
-
-        await prisma.project.delete({
-            where: {
-                id,
-            },
+        const project = await prisma.project.delete({
+            where: { id },
+            include: { galleryImages: true },
         });
 
-        revalidatePath("/admin");
+        for (const publicId of [project.beforeImageId, project.afterImageId, ...project.galleryImages.map(image => image.publicId)]) {
+            if (publicId) await deleteFromCloudinary(publicId).catch(error => console.error("[DELETE_IMAGE]", error));
+        }
 
-        revalidatePath("/projects");
-
-        revalidatePath(
-            `/projects/${project.slug}`
-        );
+        refreshProjects();
 
         return {
             success: true,

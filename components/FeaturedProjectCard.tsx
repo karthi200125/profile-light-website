@@ -1,5 +1,7 @@
 
-import type { Project } from "@prisma/client";
+import Image from "next/image";
+import ImageReveal from "@/components/ui/ImageReveal";
+import type { Project, ProjectImage } from "@prisma/client";
 
 import Reveal from "@/components/ui/Reveal";
 
@@ -7,7 +9,7 @@ import BeforeAfter from "./BeforeAfter";
 import ProjectMeta from "./ProjectMeta";
 
 interface FeaturedProjectCardProps {
-    project: Project;
+    project: Project & { galleryImages: ProjectImage[] };
     priority?: boolean;
     reverse?: boolean;
 }
@@ -61,6 +63,24 @@ export default function FeaturedProjectCard({
                 reverse={reverse}
                 className="mt-14"
             />
+
+            {project.galleryImages.length > 0 && (
+                <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                    {project.galleryImages.map((image, index) => (
+                        <ImageReveal key={image.id} className="overflow-hidden">
+                            <div className="relative aspect-[16/10]">
+                                <Image
+                                    src={image.url}
+                                    alt={image.alt || project.title + " photo " + (index + 1)}
+                                    fill
+                                    sizes="(max-width:1024px) 100vw, 50vw"
+                                    className="object-cover transition duration-700 hover:scale-105"
+                                />
+                            </div>
+                        </ImageReveal>
+                    ))}
+                </div>
+            )}
 
             {/* Metadata */}
 

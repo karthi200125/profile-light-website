@@ -7,9 +7,11 @@ import Reveal from "@/components/ui/Reveal";
 import Stagger from "@/components/ui/Stagger";
 import SplitReveal from "@/components/ui/Splitreveal";
 
-import { SERVICES } from "@/data/services";
+import Link from "next/link";
+import { getActiveCategories } from "@/action/category/queries";
 
-export default function Services() {
+export default async function Services() {
+    const categories = await getActiveCategories();
     return (
         <Section
             id="services"
@@ -47,52 +49,58 @@ export default function Services() {
 
                 <Stagger className="mt-16 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 
-                    {SERVICES.map((service) => (
+                    {categories.map((category, index) => (
                         <Reveal
-                            key={service.id}
+                            key={category.id}
                             variant="fade"
                         >
-                            <article className="relative h-[520px] overflow-hidden bg-black">
+                            <Link href={`/projects/${category.slug}`} className="block">
+                                <article className="relative h-[520px] overflow-hidden bg-black">
 
-                                {/* Background Image */}
-                                <div className="absolute inset-0 overflow-hidden">
-                                    <Image
-                                        src={service.image}
-                                        alt={service.title}
-                                        fill
-                                        sizes="(max-width: 1024px) 100vw, 50vw"
-                                        className="object-cover"
-                                    />
-                                </div>
+                                    {/* Background Image */}
+                                    <div className="absolute inset-0 overflow-hidden">
+                                        {category.coverImage && (
+                                            <Image
+                                                src={category.coverImage}
+                                                alt={category.name}
+                                                fill
+                                                sizes="(max-width: 1024px) 100vw, 50vw"
+                                                className="object-cover"
+                                            />
+                                        )}
+                                    </div>
 
-                                {/* Base Overlay */}
-                                <div className="absolute inset-0 bg-black transition-all duration-500 bg-black/55" />
+                                    {/* Base Overlay */}
+                                    <div className="absolute inset-0 bg-black transition-all duration-500 bg-black/55" />
 
-                                {/* Gradient Overlay */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-0 transition-opacity duration-500" />
+                                    {/* Gradient Overlay */}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-0 transition-opacity duration-500" />
 
-                                {/* Content */}
-                                <div className="relative z-10 flex h-full flex-col justify-between p-8">
+                                    {/* Content */}
+                                    <div className="relative z-10 flex h-full flex-col justify-between p-8">
 
-                                    <span className="text-5xl font-light text-white">
-                                        {service.id}
-                                    </span>
+                                        <span className="text-5xl font-light text-white">
+                                            {String(index + 1).padStart(2, "0")}
+                                        </span>
 
-                                    <div>
+                                        <div>
 
-                                        <h3 className="mb-4 text-3xl font-medium leading-tight text-white">
-                                            {service.title}
-                                        </h3>
+                                            <h3 className="mb-4 text-3xl font-medium leading-tight text-white">
+                                                {category.name}
+                                            </h3>
 
-                                        <p className="max-w-sm text-base leading-relaxed text-white/80">
-                                            {service.description}
-                                        </p>
+                                            {category.description && (
+                                                <p className="max-w-sm text-base leading-relaxed text-white/80">
+                                                    {category.description}
+                                                </p>
+                                            )}
+
+                                        </div>
 
                                     </div>
 
-                                </div>
-
-                            </article>
+                                </article>
+                            </Link>
                         </Reveal>
                     ))}
 

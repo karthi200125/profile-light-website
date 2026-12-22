@@ -3,12 +3,14 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import EmptyProjects from "./EmptyProjects";
 import ProjectRow, { type ProjectRowData } from "./ProjectRow";
+import type { Category } from "@prisma/client";
 
 interface ProjectsTableProps {
     projects: ProjectRowData[];
+    categories: Category[];
 }
 
-export default function ProjectsTable({ projects }: ProjectsTableProps) {
+export default function ProjectsTable({ projects, categories }: ProjectsTableProps) {
     if (projects.length === 0) return <EmptyProjects />;
 
     return (
@@ -42,7 +44,7 @@ export default function ProjectsTable({ projects }: ProjectsTableProps) {
                     </TableHeader>
                     <TableBody>
                         {projects.map((project, index) => (
-                            <ProjectRow key={project.id} project={project} isLast={index === projects.length - 1} />
+                            <ProjectRow key={project.id} project={project} categories={categories} isLast={index === projects.length - 1} />
                         ))}
                     </TableBody>
                 </Table>

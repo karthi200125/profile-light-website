@@ -18,6 +18,7 @@ interface UploadFieldProps {
     type: UploadType;
     value?: UploadResponse | null;
     disabled?: boolean;
+    onUploadingChange?: (busy: boolean) => void;
     onChange?: (value: UploadResponse | null) => void;
 }
 
@@ -27,6 +28,7 @@ export default function UploadField({
     type,
     value,
     disabled = false,
+    onUploadingChange,
     onChange,
 }: UploadFieldProps) {
     const config = getUploadConfig(type);
@@ -49,11 +51,6 @@ export default function UploadField({
         };
     }, []);
 
-    // Auto-upload whenever a new file is selected
-    useEffect(() => {
-        if (!selectedFile) return;
-        void handleUpload();
-    }, [selectedFile]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─── Handlers ─────────────────────────────────────────────────────────────
 
@@ -75,7 +72,9 @@ export default function UploadField({
         objectUrlRef.current = url;
 
         setPreviewUrl(url);
+        onUploadingChange?.(true);
         setSelectedFile(file);
+        void handleUpload(file);
 
         try {
             const imageDimensions = await readImageDimensions(file);
@@ -85,14 +84,20 @@ export default function UploadField({
         }
     }
 
-    async function handleUpload() {
-        if (!selectedFile) return;
+    async function handleUpload(file: File) {
 
         try {
-            const response = await upload({ file: selectedFile, type });
+            const response = await upload({ file, type });
             onChange?.(response);
+            if (onUploadingChange) {
+                setSelectedFile(null);
+                setPreviewUrl("");
+                setDimensions(null);
+            }
         } catch {
-            // Error state is exposed via the useUpload hook's `error` field
+            // The upload hook reports the error in the field.
+        } finally {
+            onUploadingChange?.(false);
         }
     }
 
@@ -114,16 +119,15 @@ export default function UploadField({
 
     const hasUploadedImage = Boolean(value?.url);
     const currentPreview = value?.url ?? previewUrl;
-    const currentFileName = selectedFile?.name ?? value?.url.split("/").pop() ?? "Image";
     const isBusy = disabled || isUploading;
 
     // ─── Render ───────────────────────────────────────────────────────────────
 
     return (
         <div className="space-y-6">
-            {validationError && (
+            {(validationError || error) && (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                    {validationError}
+                    {validationError || error}
                 </p>
             )}
 
